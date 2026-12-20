@@ -96,8 +96,9 @@ std::unique_ptr<ast::Statement> Parser::expressionStatement() {
         return std::make_unique<ast::AssignmentStatement>(name.lexeme, std::move(value));
     }
     
-    // As per the AST design, we don't have an ExpressionStatement.
-    throw std::runtime_error("Expression statements (other than assignments) not fully supported.");
+    // Provide a helpful, clear error message explaining MiniLang requirements
+    std::string hint = " In MiniLang, expressions cannot stand alone as statements; they must be assigned to a variable ('x = expr;'), declared ('let x = expr;'), or used in an 'if' / 'while' condition.";
+    throw std::runtime_error("Expression statements (other than assignments) not fully supported." + hint);
 }
 
 // Helpers

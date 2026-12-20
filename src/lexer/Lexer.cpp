@@ -9,6 +9,8 @@
 // Any identifier not found here is treated as TokenType::IDENTIFIER.
 const std::unordered_map<std::string, TokenType> Lexer::keywords = {
     {"let",   TokenType::LET},
+    {"int",   TokenType::LET},
+    {"float", TokenType::LET},
     {"print", TokenType::PRINT},
     {"if",    TokenType::IF},
     {"else",  TokenType::ELSE},
@@ -168,7 +170,26 @@ void Lexer::scanToken(std::vector<Token>& tokens) {
         case '+': addToken(tokens, TokenType::PLUS); break;
         case '-': addToken(tokens, TokenType::MINUS); break;
         case '*': addToken(tokens, TokenType::STAR); break;
-        case '/': addToken(tokens, TokenType::SLASH); break;
+        case '/':
+            if (match('/')) {
+                // Single-line comment: skip until newline
+                while (peek() != '\n' && !isAtEnd()) {
+                    advance();
+                }
+            } else if (match('*')) {
+                // Multi-line comment /* ... */
+                while (!isAtEnd()) {
+                    if (peek() == '*' && peekNext() == '/') {
+                        advance(); // consume '*'
+                        advance(); // consume '/'
+                        break;
+                    }
+                    advance();
+                }
+            } else {
+                addToken(tokens, TokenType::SLASH);
+            }
+            break;
         case '%': addToken(tokens, TokenType::PERCENT); break;
 
         // Operators that may be one or two characters

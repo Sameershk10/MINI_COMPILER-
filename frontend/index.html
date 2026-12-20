@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Compiler — Interactive Pipeline Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-surface-elevated: #334155;
+      --bg-input: #090d16;
+      --border-color: #334155;
+      --border-light: #475569;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-light: #e0e7ff;
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Fira Code', Consolas, Monaco, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #fff;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      background: var(--bg-surface-elevated);
+      color: var(--text-muted);
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+    }
+
+    /* Main Container */
+    .app-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Left: Editor Pane */
+    .editor-pane {
+      width: 42%;
+      min-width: 420px;
+      border-right: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .pane-toolbar {
+      padding: 0.6rem 1rem;
+      background: rgba(15, 23, 42, 0.6);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    select.preset-select {
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      outline: none;
+    }
+
+    select.preset-select:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+      font-family: var(--font-ui);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: white;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #4f46e5, #4338ca);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-light);
+    }
+
+    .kbd-shortcut {
+      background: rgba(255, 255, 255, 0.18);
+      font-size: 0.65rem;
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      margin-left: 0.25rem;
+    }
+
+    .editor-container {
+      flex: 1;
+      display: flex;
+      position: relative;
+      background: var(--bg-input);
+      overflow: hidden;
+    }
+
+    .line-numbers {
+      width: 44px;
+      padding: 1rem 0.5rem;
+      text-align: right;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      user-select: none;
+      border-right: 1px solid #1e293b;
+      background: #060911;
+    }
+
+    textarea#source-input {
+      flex: 1;
+      padding: 1rem;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      resize: none;
+      white-space: pre;
+      tab-size: 4;
+      overflow-y: auto;
+    }
+
+    /* Editor Footer / Info */
+    .editor-footer {
+      padding: 0.5rem 1rem;
+      background: #090d16;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* Right: Results / Pipeline Pane */
+    .pipeline-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-base);
+    }
+
+    /* Stage Tracker Breadcrumb */
+    .stage-tracker {
+      display: flex;
+      align-items: center;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.5rem 1rem;
+      overflow-x: auto;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .stage-step {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--bg-surface-elevated);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .stage-step:hover {
+      color: var(--text-main);
+      background: var(--border-light);
+    }
+
+    .stage-step.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+    }
+
+    .stage-step.passed {
+      border-left: 3px solid var(--accent-emerald);
+    }
+
+    .stage-step.failed {
+      border-left: 3px solid var(--accent-rose);
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+    }
+
+    .stage-separator {
+      color: var(--text-dim);
+      font-size: 0.7rem;
+    }
+
+    /* Tab Content Area */
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+      position: relative;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .panel-counter {
+      background: var(--bg-surface-elevated);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+    }
+
+    /* Cards & Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    .stat-badge {
+      font-size: 0.7rem;
+      color: var(--accent-emerald);
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .alert-success {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+    }
+
+    .alert-error {
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+
+    /* Token Table */
+    .table-container {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    table.token-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.8rem;
+    }
+
+    table.token-table th {
+      background: #131d2e;
+      color: var(--text-muted);
+      padding: 0.6rem 0.85rem;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+    }
+
+    table.token-table td {
+      padding: 0.5rem 0.85rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+      font-family: var(--font-mono);
+    }
+
+    table.token-table tr:hover {
+      background: rgba(51, 65, 85, 0.3);
+    }
+
+    .token-badge {
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .token-LET, .token-IF, .token-ELSE, .token-WHILE, .token-PRINT {
+      background: rgba(168, 85, 247, 0.2);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+
+    .token-IDENTIFIER {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .token-INTEGER, .token-FLOAT {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .token-ASSIGN, .token-PLUS, .token-MINUS, .token-STAR, .token-SLASH, .token-PERCENT,
+    .token-EQUAL_EQUAL, .token-BANG_EQUAL, .token-LESS, .token-GREATER, .token-LESS_EQUAL, .token-GREATER_EQUAL {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .token-LPAREN, .token-RPAREN, .token-LBRACE, .token-RBRACE, .token-SEMICOLON, .token-END_OF_FILE {
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    /* Code View / IR / Assembly */
+    .code-view {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+
+    .code-line {
+      display: flex;
+    }
+
+    .code-line-num {
+      width: 38px;
+      color: var(--text-dim);
+      user-select: none;
+      text-align: right;
+      padding-right: 12px;
+      font-size: 0.8rem;
+    }
+
+    .ir-temp { color: #a78bfa; font-weight: 600; }
+    .ir-label { color: #f59e0b; font-weight: 600; }
+    .ir-branch { color: #38bdf8; font-weight: 600; }
+    .asm-op { color: #ec4899; font-weight: 600; }
+    .asm-reg { color: #22c55e; font-weight: 600; }
+
+    /* CFG Flow Cards */
+    .cfg-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .cfg-block-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: border-color 0.15s ease;
+    }
+
+    .cfg-block-card:hover {
+      border-color: var(--primary);
+    }
+
+    .cfg-block-header {
+      background: #1a2333;
+      padding: 0.6rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .cfg-block-title {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .cfg-tag {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      font-size: 0.7rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .cfg-edges {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .cfg-edge-list {
+      display: inline-flex;
+      gap: 0.25rem;
+    }
+
+    .edge-badge {
+      background: var(--bg-surface-elevated);
+      color: #e2e8f0;
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .cfg-block-body {
+      padding: 0.75rem 1rem;
+      background: var(--bg-input);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      opacity: 0.6;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">&lambda;</div>
+      <div>
+        <div class="brand-title">Mini Compiler Playground</div>
+        <div class="brand-subtitle">End-to-End MiniLang Compiler & Optimizer Pipeline in C++17</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        <span>Compiler Engine Online (Port 8080)</span>
+      </div>
+      <a href="https://github.com/thistushar24/Mini-Compiler" target="_blank" class="btn btn-secondary" style="text-decoration:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <!-- App Workspace -->
+  <div class="app-body">
+
+    <!-- Left Side: Source Editor -->
+    <div class="editor-pane">
+      <div class="pane-toolbar">
+        <div class="toolbar-left">
+          <select id="preset-selector" class="preset-select" onchange="loadPreset(this.value)">
+            <option value="" disabled selected>Load Sample Program...</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-secondary" onclick="clearEditor()" title="Clear editor">Clear</button>
+          <button class="btn btn-primary" onclick="compileCode()" id="compile-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            Compile & Run
+            <span class="kbd-shortcut">Ctrl+Enter</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-container">
+        <div class="line-numbers" id="line-numbers">1</div>
+        <textarea id="source-input" spellcheck="false" placeholder="// Write MiniLang code here..."></textarea>
+      </div>
+
+      <div class="editor-footer">
+        <span id="cursor-pos">Ln 1, Col 1</span>
+        <span>MiniLang (C++17 Engine)</span>
+      </div>
+    </div>
+
+    <!-- Right Side: Pipeline Stages -->
+    <div class="pipeline-pane">
+
+      <!-- Breadcrumb Stage Tracker -->
+      <div class="stage-tracker" id="stage-tracker">
+        <div class="stage-step active" onclick="switchTab('overview')">
+          <span>Overview</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-lexer" onclick="switchTab('lexer')">
+          <span>1. Lexer</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-parser" onclick="switchTab('parser')">
+          <span>2. Parser</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-semantic" onclick="switchTab('semantic')">
+          <span>3. Semantic</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-ir" onclick="switchTab('ir')">
+          <span>4. IR Gen</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-optimizer" onclick="switchTab('optimizer')">
+          <span>5. Optimizer</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-cfg" onclick="switchTab('cfg')">
+          <span>6. CFG</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-codegen" onclick="switchTab('codegen')">
+          <span>7. Codegen</span>
+        </div>
+        <span class="stage-separator">&rarr;</span>
+        <div class="stage-step" id="step-raw" onclick="switchTab('raw')">
+          <span>Console</span>
+        </div>
+      </div>
+
+      <!-- Tab Content Area -->
+      <div class="tab-content" id="tab-content-area">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let compilerData = null;
+    let currentTab = 'overview';
+    let examples = {};
+
+    const sourceInput = document.getElementById('source-input');
+    const lineNumbers = document.getElementById('line-numbers');
+    const cursorPos = document.getElementById('cursor-pos');
+
+    // Update Line Numbers & Cursor
+    function updateLineNumbers() {
+      const lines = sourceInput.value.split('\n').length;
+      let lineHtml = '';
+      for (let i = 1; i <= Math.max(lines, 1); i++) {
+        lineHtml += i + '<br>';
+      }
+      lineNumbers.innerHTML = lineHtml;
+    }
+
+    sourceInput.addEventListener('input', updateLineNumbers);
+    sourceInput.addEventListener('scroll', () => {
+      lineNumbers.scrollTop = sourceInput.scrollTop;
+    });
+
+    sourceInput.addEventListener('keyup', updateCursorPos);
+    sourceInput.addEventListener('click', updateCursorPos);
+
+    function updateCursorPos() {
+      const text = sourceInput.value.substr(0, sourceInput.selectionStart);
+      const lines = text.split('\n');
+      const curLine = lines.length;
+      const curCol = lines[lines.length - 1].length + 1;
+      cursorPos.textContent = `Ln ${curLine}, Col ${curCol}`;
+    }
+
+    // Keyboard Shortcuts (Ctrl + Enter to compile, Tab indentation)
+    sourceInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        compileCode();
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = sourceInput.selectionStart;
+        const end = sourceInput.selectionEnd;
+        sourceInput.value = sourceInput.value.substring(0, start) + "    " + sourceInput.value.substring(end);
+        sourceInput.selectionStart = sourceInput.selectionEnd = start + 4;
+        updateLineNumbers();
+      }
+    });
+
+    // Fetch Examples from server
+    async function fetchExamples() {
+      try {
+        const res = await fetch('/api/examples');
+        examples = await res.json();
+        const selector = document.getElementById('preset-selector');
+        selector.innerHTML = '<option value="" disabled selected>Load Sample Program...</option>';
+        for (const name in examples) {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          selector.appendChild(opt);
+        }
+        // Load default full demo
+        if (examples["Full Pipeline Demo"]) {
+          sourceInput.value = examples["Full Pipeline Demo"];
+          updateLineNumbers();
+          compileCode();
+        }
+      } catch (err) {
+        console.error("Could not fetch presets", err);
+      }
+    }
+
+    function loadPreset(name) {
+      if (examples[name]) {
+        sourceInput.value = examples[name];
+        updateLineNumbers();
+        compileCode();
+      }
+    }
+
+    function clearEditor() {
+      sourceInput.value = '';
+      updateLineNumbers();
+      sourceInput.focus();
+    }
+
+    // Compile Function
+    async function compileCode() {
+      const btn = document.getElementById('compile-btn');
+      btn.disabled = true;
+      btn.innerHTML = 'Compiling...';
+
+      try {
+        const res = await fetch('/api/compile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source: sourceInput.value })
+        });
+        compilerData = await res.json();
+        updatePipelineTracker();
+        renderTab(currentTab);
+      } catch (err) {
+        alert("Compilation request failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Compile & Run <span class="kbd-shortcut">Ctrl+Enter</span>`;
+      }
+    }
+
+    // Update Stage Tracker Badges
+    function updatePipelineTracker() {
+      if (!compilerData) return;
+
+      const steps = [
+        { id: 'step-lexer', valid: compilerData.tokens && compilerData.tokens.length > 0 },
+        { id: 'step-parser', valid: compilerData.parserSuccess },
+        { id: 'step-semantic', valid: compilerData.semanticPassed },
+        { id: 'step-ir', valid: compilerData.ir && compilerData.ir.length > 0 },
+        { id: 'step-optimizer', valid: compilerData.optimizer && compilerData.optimizer.after > 0 },
+        { id: 'step-cfg', valid: compilerData.cfgBlocks && compilerData.cfgBlocks.length > 0 },
+        { id: 'step-codegen', valid: compilerData.assembly && compilerData.assembly.length > 0 }
+      ];
+
+      steps.forEach(s => {
+        const el = document.getElementById(s.id);
+        if (!el) return;
+        el.classList.remove('passed', 'failed');
+        if (s.valid) {
+          el.classList.add('passed');
+        } else if (compilerData.failedStage) {
+          el.classList.add('failed');
+        }
+      });
+    }
+
+    // Switch Tab
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.stage-step').forEach(el => el.classList.remove('active'));
+      const activeStep = document.getElementById(`step-${tabId}`) || document.querySelector(`.stage-step[onclick="switchTab('${tabId}')"]`);
+      if (activeStep) activeStep.classList.add('active');
+      renderTab(tabId);
+    }
+
+    // Tab Rendering
+    function renderTab(tabId) {
+      const container = document.getElementById('tab-content-area');
+      if (!compilerData) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">&lambda;</div>
+            <h3>Ready to Compile</h3>
+            <p style="margin-top:0.5rem; font-size:0.85rem;">Click "Compile & Run" or press Ctrl+Enter to run the pipeline.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (tabId === 'overview') {
+        renderOverview(container);
+      } else if (tabId === 'lexer') {
+        renderLexer(container);
+      } else if (tabId === 'parser') {
+        renderParser(container);
+      } else if (tabId === 'semantic') {
+        renderSemantic(container);
+      } else if (tabId === 'ir') {
+        renderIR(container);
+      } else if (tabId === 'optimizer') {
+        renderOptimizer(container);
+      } else if (tabId === 'cfg') {
+        renderCFG(container);
+      } else if (tabId === 'codegen') {
+        renderCodegen(container);
+      } else if (tabId === 'raw') {
+        renderRaw(container);
+      }
+    }
+
+    function renderOverview(container) {
+      const isSuccess = compilerData.success;
+      let alertHtml = '';
+
+      if (isSuccess) {
+        alertHtml = `
+          <div class="alert alert-success">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <div>
+              <strong>Compilation Succeeded!</strong>
+              <div>All 7 stages of the compiler pipeline completed successfully without any errors.</div>
+            </div>
+          </div>
+        `;
+      } else {
+        alertHtml = `
+          <div class="alert alert-error">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+            <div>
+              <strong>Compilation Failed in ${compilerData.failedStage || 'Pipeline'}</strong>
+              <div style="margin-top:0.25rem;">${(compilerData.semanticErrors && compilerData.semanticErrors.join('<br>')) || (compilerData.syntaxErrors && compilerData.syntaxErrors.join('<br>')) || 'An error occurred during compilation.'}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      const tokensCount = compilerData.tokens ? compilerData.tokens.length : 0;
+      const astCount = compilerData.astCount || 0;
+      const irCount = compilerData.irCount || 0;
+      const cfgCount = compilerData.cfgBlocks ? compilerData.cfgBlocks.length : 0;
+      const asmCount = compilerData.assembly ? compilerData.assembly.length : 0;
+
+      container.innerHTML = `
+        ${alertHtml}
+        
+        <div class="panel-header">
+          <div class="panel-title">Pipeline Metrics</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">1. Tokens</span>
+            <span class="stat-value">${tokensCount}</span>
+            <span class="stat-badge">Stage 1 Lexer</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">2. AST Statements</span>
+            <span class="stat-value">${astCount}</span>
+            <span class="stat-badge">Stage 2 Parser</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">3. Semantic Check</span>
+            <span class="stat-value" style="font-size:1.1rem; color:${compilerData.semanticPassed ? '#34d399' : '#f43f5e'}">${compilerData.semanticPassed ? 'PASSED' : 'ERROR'}</span>
+            <span class="stat-badge">Stage 3 Semantic</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">4. IR Instructions</span>
+            <span class="stat-value">${irCount}</span>
+            <span class="stat-badge">Stage 4 IR Gen</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">5. Basic Blocks</span>
+            <span class="stat-value">${cfgCount}</span>
+            <span class="stat-badge">Stage 6 CFG</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">6. Target Assembly</span>
+            <span class="stat-value">${asmCount}</span>
+            <span class="stat-badge">Stage 7 Codegen</span>
+          </div>
+        </div>
+
+        <div class="panel-header" style="margin-top:1.5rem;">
+          <div class="panel-title">Architecture Pipeline Flow</div>
+        </div>
+        <div class="table-container" style="padding:1rem; font-size:0.85rem; line-height:1.7;">
+          <div>&bull; <strong>Frontend</strong>: Lexer scans source text into Token stream &rarr; Parser builds AST with recursive descent &rarr; Semantic Analyzer performs symbol resolution and scope validation.</div>
+          <div>&bull; <strong>Middle-End</strong>: ASTVisitor generates Three-Address Code (TAC) Intermediate Representation &rarr; IROptimizer runs optimization passes &rarr; ControlFlowGraph partitions TAC into Basic Blocks with branch edges.</div>
+          <div>&bull; <strong>Backend</strong>: CodeGenerator performs linear register allocation (<code>R0</code>, <code>R1</code>, ...) and generates assembly output.</div>
+        </div>
+      `;
+    }
+
+    function renderLexer(container) {
+      const tokens = compilerData.tokens || [];
+      let rows = '';
+      tokens.forEach((t, i) => {
+        rows += `
+          <tr>
+            <td style="color:var(--text-dim);">${i + 1}</td>
+            <td><span class="token-badge token-${t.type}">${t.type}</span></td>
+            <td><code>${escapeHtml(t.lexeme)}</code></td>
+            <td style="color:var(--text-muted);">${t.line}</td>
+            <td style="color:var(--text-muted);">${t.column}</td>
+          </tr>
+        `;
+      });
+
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">
+            Stage 1: Lexical Tokens
+            <span class="panel-counter">${tokens.length} tokens</span>
+          </div>
+        </div>
+        <div class="table-container">
+          <table class="token-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Type</th>
+                <th>Lexeme</th>
+                <th>Line</th>
+                <th>Column</th>
+              </tr>
+            </thead>
+            <tbody>${rows || '<tr><td colspan="5" style="text-align:center;">No tokens produced.</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderParser(container) {
+      const syntaxErrors = compilerData.syntaxErrors || [];
+      const hasErrors = syntaxErrors.length > 0;
+
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">
+            Stage 2: Abstract Syntax Tree (AST)
+            <span class="panel-counter">${compilerData.astCount || 0} parsed statements</span>
+          </div>
+        </div>
+        ${hasErrors ? `
+          <div class="alert alert-error">
+            <strong>Syntax Errors:</strong><br>
+            ${syntaxErrors.map(e => `&bull; ${escapeHtml(e)}`).join('<br>')}
+          </div>
+        ` : `
+          <div class="alert alert-success">
+            <strong>Parser Success:</strong> Generated ${compilerData.astCount} top-level AST statement nodes without syntax errors.
+          </div>
+        `}
+        <div class="code-view">
+Statement Nodes in AST:
+${compilerData.astCount ? `Successfully parsed ${compilerData.astCount} statements using recursive descent parser.` : 'No statements parsed.'}
+        </div>
+      `;
+    }
+
+    function renderSemantic(container) {
+      const errors = compilerData.semanticErrors || [];
+      const passed = compilerData.semanticPassed;
+
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">Stage 3: Semantic Analysis & Symbol Validation</div>
+        </div>
+        ${passed ? `
+          <div class="alert alert-success">
+            <strong>Semantic Analysis Passed!</strong>
+            <div>All variable declarations, assignments, and scoping rules are valid.</div>
+          </div>
+        ` : `
+          <div class="alert alert-error">
+            <strong>Semantic Violations Detected:</strong><br>
+            ${errors.map(e => `&bull; ${escapeHtml(e)}`).join('<br>')}
+          </div>
+        `}
+        <div class="table-container" style="padding:1.25rem;">
+          <h4 style="margin-bottom:0.75rem; font-size:0.9rem;">Enforced Semantic Checks:</h4>
+          <ul style="padding-left:1.5rem; font-size:0.85rem; line-height:1.8; color:var(--text-muted);">
+            <li><strong style="color:var(--text-main);">Declaration Verification:</strong> Checks that every variable referenced is declared before use.</li>
+            <li><strong style="color:var(--text-main);">Duplicate Detection:</strong> Prevents redeclaring variables with <code>let</code> within the same scope.</li>
+            <li><strong style="color:var(--text-main);">Scope Isolation:</strong> Inner nested block scopes <code>{ ... }</code> can shadow without conflicting with outer variables.</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    function renderIR(container) {
+      const irLines = compilerData.ir || [];
+      let formatted = irLines.map((line, idx) => {
+        let highlighted = escapeHtml(line);
+        // Highlight temporaries
+        highlighted = highlighted.replace(/\b(t\d+)\b/g, '<span class="ir-temp">$1</span>');
+        // Highlight labels
+        highlighted = highlighted.replace(/\b(L\d+:?)\b/g, '<span class="ir-label">$1</span>');
+        // Highlight branch/jump
+        highlighted = highlighted.replace(/\b(BRANCH|JUMP)\b/g, '<span class="ir-branch">$1</span>');
+
+        return `
+          <div class="code-line">
+            <span class="code-line-num">${idx + 1}</span>
+            <span>${highlighted}</span>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">
+            Stage 4: Three-Address Intermediate Representation (IR)
+            <span class="panel-counter">${compilerData.irCount || 0} instructions</span>
+          </div>
+        </div>
+        <div class="code-view">${formatted || 'No IR instructions.'}</div>
+      `;
+    }
+
+    function renderOptimizer(container) {
+      const before = compilerData.optimizer ? compilerData.optimizer.before : 0;
+      const after = compilerData.optimizer ? compilerData.optimizer.after : 0;
+
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">Stage 5: IR Optimization Engine</div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Instructions Before</span>
+            <span class="stat-value">${before}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Instructions After</span>
+            <span class="stat-value">${after}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Reduction</span>
+            <span class="stat-value" style="color:var(--accent-emerald);">0%</span>
+            <span class="stat-badge">Identity pass</span>
+          </div>
+        </div>
+        <div class="table-container" style="padding:1rem; font-size:0.85rem; color:var(--text-muted); line-height:1.6;">
+          <strong style="color:var(--text-main);">Optimizer Architecture:</strong>
+          The IROptimizer interface currently acts as a clean identity pass that preserves program semantics. It is structured for pluggable constant folding, common subexpression elimination, and dead code elimination passes.
+        </div>
+      `;
+    }
+
+    function renderCFG(container) {
+      const blocks = compilerData.cfgBlocks || [];
+      let cards = '';
+
+      blocks.forEach(b => {
+        const succBadges = b.successors.length ? b.successors.map(s => `<span class="edge-badge">${s}</span>`).join(' ') : '<span style="color:var(--text-dim);">None (Exit)</span>';
+        const predBadges = b.predecessors.length ? b.predecessors.map(p => `<span class="edge-badge">${p}</span>`).join(' ') : '<span style="color:var(--text-dim);">None (Entry)</span>';
+
+        cards += `
+          <div class="cfg-block-card">
+            <div class="cfg-block-header">
+              <div class="cfg-block-title">
+                ${b.id}
+                ${b.label ? `<span class="cfg-tag">${b.label}</span>` : ''}
+              </div>
+              <div class="cfg-edges">
+                <div>Predecessors: <span class="cfg-edge-list">${predBadges}</span></div>
+                <div>Successors: <span class="cfg-edge-list">${succBadges}</span></div>
+              </div>
+            </div>
+            <div class="cfg-block-body">
+              ${b.code.map(l => escapeHtml(l)).join('<br>')}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">
+            Stage 6: Control Flow Graph (CFG) Basic Blocks
+            <span class="panel-counter">${blocks.length} blocks</span>
+          </div>
+        </div>
+        <div class="cfg-container">${cards || 'No CFG basic blocks.'}</div>
+      `;
+    }
+
+    function renderCodegen(container) {
+      const asm = compilerData.assembly || [];
+      let formatted = asm.map((line, idx) => {
+        let highlighted = escapeHtml(line);
+        // Highlight instructions
+        highlighted = highlighted.replace(/\b(MOV|ADD|SUB|MUL|DIV|CMPGT|CMPLT|CMPEQ|BRANCH|JMP)\b/g, '<span class="asm-op">$1</span>');
+        // Highlight registers
+        highlighted = highlighted.replace(/\b(R\d+)\b/g, '<span class="asm-reg">$1</span>');
+        // Highlight labels
+        highlighted = highlighted.replace(/\b(L\d+:?)\b/g, '<span class="ir-label">$1</span>');
+
+        return `
+          <div class="code-line">
+            <span class="code-line-num">${idx + 1}</span>
+            <span>${highlighted}</span>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">
+            Stage 7: Target Machine Code Generation
+            <span class="panel-counter">${asm.length} instructions</span>
+          </div>
+        </div>
+        <div class="code-view">${formatted || 'No assembly code emitted.'}</div>
+      `;
+    }
+
+    function renderRaw(container) {
+      container.innerHTML = `
+        <div class="panel-header">
+          <div class="panel-title">Raw Compiler Output Console</div>
+        </div>
+        <div class="code-view">${escapeHtml(compilerData.rawOutput || '')}</div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+    }
+
+    // Init
+    fetchExamples();
+  </script>
+</body>
+</html>

@@ -8,6 +8,8 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <fstream>
+#include <sstream>
 
 #include "lexer/Lexer.h"
 #include "parser/Parser.h"
@@ -27,11 +29,30 @@ static void printBanner(const std::string& title) {
     std::cout << bar << "\n";
 }
 
-int main() {
+int main(int argc, char* argv[]) {
     // ----------------------------------------------------------------
-    // Sample MiniLang source program
+    // MiniLang source program (from argument/stdin or default demo)
     // ----------------------------------------------------------------
-    const std::string source = R"(
+    std::string source;
+    if (argc > 1) {
+        std::string arg = argv[1];
+        if (arg == "-" || arg == "--stdin") {
+            std::string line;
+            while (std::getline(std::cin, line)) {
+                source += line + "\n";
+            }
+        } else {
+            std::ifstream file(arg);
+            if (!file.is_open()) {
+                std::cerr << "Could not open file: " << arg << "\n";
+                return 1;
+            }
+            std::stringstream buffer;
+            buffer << file.rdbuf();
+            source = buffer.str();
+        }
+    } else {
+        source = R"(
         let x = 10;
         let y = 20;
         let result = 0;
@@ -50,6 +71,7 @@ int main() {
             counter = counter - 1;
         }
     )";
+    }
 
     std::cout << "Mini Compiler — Full Pipeline Demo\n";
     printBanner("SOURCE CODE");
